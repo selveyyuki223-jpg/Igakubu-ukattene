@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>三重大 医学部医学科 傾斜配点シミュレーター（1350点満点）</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1a365d;
+      --primary-light: #2b6cb0;
+      --accent: #0f766e;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --success: #16a34a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary), #234e70);
+      color: #fff;
+      padding: 18px 16px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+    }
+    header h1 {
+      margin: 0 0 4px;
+      font-size: 1.3rem;
+      letter-spacing: 0.03em;
+    }
+    header p {
+      margin: 0;
+      font-size: 0.84rem;
+      opacity: 0.9;
+    }
+    .container {
+      max-width: 960px;
+      margin: 18px auto 40px;
+      padding: 0 14px;
+    }
+    .summary-card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px 20px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+      position: sticky;
+      top: 10px;
+      z-index: 10;
+    }
+    .summary-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .total-score {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+    .total-max {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+    .rate-badge {
+      display: inline-block;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-left: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .subtotals {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .subtotals strong {
+      color: var(--text);
+    }
+    .progress-bar {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 12px;
+      display: flex;
+    }
+    .bar-ct { background: #3b82f6; transition: width 0.2s ease; }
+    .bar-sec { background: #0f766e; transition: width 0.2s ease; }
+    .bar-int { background: #14b8a6; transition: width 0.2s ease; }
+
+    .target-row {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+    }
+    .target-row input {
+      width: 92px;
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .diff-text { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .diff-ok { color: var(--success); }
+    .diff-ng { color: var(--danger); }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+    .preset-btn:hover { background: #e2e8f0; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      border: 1px solid var(--border);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.04rem;
+      color: var(--primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #edf2f7;
+      padding-bottom: 8px;
+      gap: 8px;
+    }
+    .card h2 span {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .field {
+      display: grid;
+      grid-template-columns: 1fr 86px 92px;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .field:last-of-type { border-bottom: none; }
+    .field label {
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .field .meta {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .input-wrap input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.94rem;
+      text-align: right;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .input-wrap input:focus {
+      outline: none;
+      border-color: var(--primary-light);
+      box-shadow: 0 0 0 3px rgba(43, 108, 176, 0.15);
+    }
+    .weighted {
+      text-align: right;
+      font-weight: 700;
+      color: var(--primary-light);
+      font-size: 0.94rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .weighted small {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .subtotal-row {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 2px solid #edf2f7;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .info-box {
+      margin-top: 10px;
+      padding: 8px 10px;
+      background: #eff6ff;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      color: #1e3a8a;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .actions {
+      margin-top: 16px;
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 8px 15px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-reset {
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .btn-reset:hover { background: #cbd5e1; }
+    .note {
+      margin-top: 18px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.6;
+    }
+    @media (max-width: 480px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>三重大学 医学部医学科 傾斜配点シミュレーター</h1>
+    <p>一般選抜・前期（一般枠）｜共通テスト（650点）＋ 二次試験・面接（700点）＝ 合計1350点満点</p>
+  </header>
+
+  <main class="container">
+    <section class="summary-card">
+      <div class="summary-top">
+        <div>
+          <span class="total-score" id="totalScore">0.00</span>
+          <span class="total-max">/ 1350</span>
+          <span class="rate-badge" id="totalRate">0.0%</span>
+        </div>
+        <div class="subtotals">
+          <div>共テ傾斜: <strong id="ctTotal">0.00</strong> / 650（素点 <span id="rawCtTotal">0</span>/1000）</div>
+          <div>二次合計: <strong id="secTotal">0.00</strong> / 700（筆記 <span id="writtenTotal">0</span>/600＋面接 <span id="intSub">0</span>/100）</div>
+        </div>
+      </div>
+
+      <div class="progress-bar" aria-label="得点バランス">
+        <div class="bar-ct" id="barCt" style="width: 0%"></div>
+        <div class="bar-sec" id="barSec" style="width: 0%"></div>
+        <div class="bar-int" id="barInt" style="width: 0%"></div>
+      </div>
+
+      <div class="target-row">
+        <label for="targetScore">目標点:</label>
+        <input type="number" id="targetScore" min="0" max="1350" step="any" value="1049.67" />
+        <span>点</span>
+        <span class="diff-text" id="targetDiff"></span>
+      </div>
+
+      <div class="presets">
+        <button type="button" class="preset-btn" data-target="1049.67">2026 合格最低点 (1049.67)</button>
+        <button type="button" class="preset-btn" data-target="1115.99">2026 合格者平均 (1115.99)</button>
+        <button type="button" class="preset-btn" data-target="1068.33">2025 合格最低点 (1068.33)</button>
+        <button type="button" class="preset-btn" data-target="1121.34">2025 合格者平均 (1121.34)</button>
+      </div>
+    </section>
+
+    <div class="grid">
+      <!-- 共通テスト -->
+      <section class="card">
+        <h2>共通テスト <span>素点1000 → 傾斜650点</span></h2>
+
+        <div class="field">
+          <label for="ct_jp">国語<span class="meta">素点 / 200（×0.5 → 100点）</span></label>
+          <div class="input-wrap"><input type="number" id="ct_jp" min="0" max="200" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_ct_jp">0.00<small>/ 100</small></div>
+        </div>
+
+        <div class="field">
+          <label for="ct_soc">地歴・公民（1科目）<span class="meta">素点 / 100（×1.0 → 100点）</span></label>
+          <div class="input-wrap"><input type="number" id="ct_soc" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_ct_soc">0.00<small>/ 100</small></div>
+        </div>
+
+        <div class="field">
+          <label for="ct_m1">数学Ⅰ・A<span class="meta">素点 / 100（×0.5 → 50点）</span></label>
+          <div class="input-wrap"><input type="number" id="ct_m1" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_ct_m1">0.00<small>/ 50</small></div>
+        </div>
+
+        <div class="field">
+          <label for="ct_m2">数学Ⅱ・B・C<span class="meta">素点 / 100（×0.5 → 50点）</span></label>
+          <div class="input-wrap"><input type="number" id="ct_m2" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_ct_m2">0.00<small>/ 50</small></div>
+        </div>
+
+        <div class="field">
+          <label for="ct_s1">理科①（物理/化学/生物）<span class="meta">素点 / 100（×1.0 → 100点）</span></label>
+          <div class="input-wrap"><input type="number" id="ct_s1" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_ct_s1">0.00<small>/ 100</small></div>
+        </div>
+
+        <div class="field">
+          <label for="ct_s2">理科②（物理/化学/生物）<span class="meta">素点 / 100（×1.0 → 100点）</span></label>
+          <div class="input-wrap"><input type="number" id="ct_s2" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_ct_s2">0.00<small>/ 100</small></div>
+        </div>
+
+        <div class="field">
+          <label for="ct_eng_r">英語（リーディング）<span class="meta">素点 / 100（×2/3 → 66.67点）</span></label>
+          <div class="input-wrap"><input type="number" id="ct_eng_r" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_ct_eng_r">0.00<small>/ 66.67</small></div>
+        </div>
+
+        <div class="field">
+          <label for="ct_eng_l">英語（リスニング）<span class="meta">素点 / 100（×1/3 → 33.33点）</span></label>
+          <div class="input-wrap"><input type="number" id="ct_eng_l" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_ct_eng_l">0.00<small>/ 33.33</small></div>
+        </div>
+
+        <div class="field">
+          <label for="ct_info">情報Ⅰ<span class="meta">素点 / 100（×0.5 → 50点）</span></label>
+          <div class="input-wrap"><input type="number" id="ct_info" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_ct_info">0.00<small>/ 50</small></div>
+        </div>
+
+        <div class="subtotal-row">
+          <span>共テ小計（素点 <span id="ctRawSub">0</span>/1000・<span id="ctRawRate">0.0%</span>）</span>
+          <span><span id="ctWeightedSub">0.00</span> / 650</span>
+        </div>
+
+        <div class="info-box">
+          <span>共テ英語換算（R:L = 2:1）: <strong id="ctEngTotal">0.00</strong> / 100</span>
+          <span>合格者共テ平均 2026: 541.67 / 2025: 554.50</span>
+        </div>
+      </section>
+
+      <!-- 二次試験 -->
+      <section class="card">
+        <h2>二次試験・面接 <span>700点満点（等倍）</span></h2>
+
+        <div class="field">
+          <label for="sec_math">数学<span class="meta">素点 / 200（×1.0 → 200点）</span></label>
+          <div class="input-wrap"><input type="number" id="sec_math" min="0" max="200" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_sec_math">0.00<small>/ 200</small></div>
+        </div>
+
+        <div class="field">
+          <label for="sec_sci1">理科①（物理/化学/生物）<span class="meta">素点 / 100（×1.0 → 100点）</span></label>
+          <div class="input-wrap"><input type="number" id="sec_sci1" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_sec_sci1">0.00<small>/ 100</small></div>
+        </div>
+
+        <div class="field">
+          <label for="sec_sci2">理科②（物理/化学/生物）<span class="meta">素点 / 100（×1.0 → 100点）</span></label>
+          <div class="input-wrap"><input type="number" id="sec_sci2" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_sec_sci2">0.00<small>/ 100</small></div>
+        </div>
+
+        <div class="field">
+          <label for="sec_eng">外国語（英語）<span class="meta">素点 / 200（×1.0 → 200点）</span></label>
+          <div class="input-wrap"><input type="number" id="sec_eng" min="0" max="200" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_sec_eng">0.00<small>/ 200</small></div>
+        </div>
+
+        <div class="field">
+          <label for="sec_int">面接<span class="meta">素点 / 100（×1.0 → 100点）</span></label>
+          <div class="input-wrap"><input type="number" id="sec_int" min="0" max="100" step="any" placeholder="0" /></div>
+          <div class="weighted" id="w_sec_int">0.00<small>/ 100</small></div>
+        </div>
+
+        <div class="subtotal-row">
+          <span>二次小計（得点率 <span id="secRawRate">0.0%</span>）</span>
+          <span><span id="secWeightedSub">0.00</span> / 700</span>
+        </div>
+
+        <div class="info-box">
+          <span>筆記3教科小計: <strong id="writtenSub">0.00</strong> / 600（<span id="writtenRate">0.0%</span>）</span>
+          <span>合格者二次平均 2026: 574.31 / 2025: 566.84</span>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-reset" id="resetBtn">入力をリセット</button>
+        </div>
+      </section>
+    </div>
+
+    <p class="note">
+      ※三重大学 医学部医学科 一般選抜・前期（一般枠／2025〜2027年度新課程）の公式配点基準（共テ650点・英語R:L=2:1［R×2/3・L×1/3］＋二次700点［面接100点含む］＝1350点満点）に対応。<br />
+      ※合格最低点・平均点は三重県地域医療枠を除いた一般枠の公式データです。入力値はブラウザに自動保存されます。
+    </p>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "mie_igaku_sim_v1";
+    const inputs = [
+      "ct_jp", "ct_soc", "ct_m1", "ct_m2", "ct_s1", "ct_s2", "ct_eng_r", "ct_eng_l", "ct_info",
+      "sec_math", "sec_sci1", "sec_sci2", "sec_eng", "sec_int",
+      "targetScore"
+    ];
+
+    const getNum = (id) => {
+      const el = document.getElementById(id);
+      if (!el || el.value === "") return 0;
+      const max = parseFloat(el.max);
+      let v = parseFloat(el.value);
+      if (isNaN(v) || v < 0) v = 0;
+      if (!isNaN(max) && v > max) v = max;
+      return v;
+    };
+
+    const fmt = (n) => (Math.round(n * 100) / 100).toFixed(2);
+    const fmtRaw = (n) => (Number.isInteger(n) ? String(n) : (Math.round(n * 100) / 100).toString());
+
+    function calc() {
+      // 共通テスト（素点1000 → 傾斜650点満点）
+      const rCtJp = getNum("ct_jp");
+      const rCtSoc = getNum("ct_soc");
+      const rCtM1 = getNum("ct_m1");
+      const rCtM2 = getNum("ct_m2");
+      const rCtS1 = getNum("ct_s1");
+      const rCtS2 = getNum("ct_s2");
+      const rCtEngR = getNum("ct_eng_r");
+      const rCtEngL = getNum("ct_eng_l");
+      const rCtInfo = getNum("ct_info");
+
+      const rawCtTotal = rCtJp + rCtSoc + rCtM1 + rCtM2 + rCtS1 + rCtS2 + rCtEngR + rCtEngL + rCtInfo;
+
+      const wCtJp = rCtJp * 0.5;                 // 200 -> 100
+      const wCtSoc = rCtSoc * 1.0;               // 100 -> 100
+      const wCtM1 = rCtM1 * 0.5;                 // 100 -> 50
+      const wCtM2 = rCtM2 * 0.5;                 // 100 -> 50
+      const wCtS1 = rCtS1 * 1.0;                 // 100 -> 100
+      const wCtS2 = rCtS2 * 1.0;                 // 100 -> 100
+      const wCtEngR = (rCtEngR * 2) / 3;         // 100 -> 66.67 (R:L = 2:1)
+      const wCtEngL = rCtEngL / 3;               // 100 -> 33.33 (R:L = 2:1)
+      const wCtEngTotal = (rCtEngR * 2 + rCtEngL) / 3;
+      const wCtInfo = rCtInfo * 0.5;             // 100 -> 50
+
+      const ctTotal = wCtJp + wCtSoc + wCtM1 + wCtM2 + wCtS1 + wCtS2 + wCtEngTotal + wCtInfo;
+
+      // 二次試験・面接（700点満点・等倍）
+      const sMath = getNum("sec_math");
+      const sSci1 = getNum("sec_sci1");
+      const sSci2 = getNum("sec_sci2");
+      const sEng = getNum("sec_eng");
+      const sInt = getNum("sec_int");
+
+      const writtenTotal = sMath + sSci1 + sSci2 + sEng;
+      const secTotal = writtenTotal + sInt;
+
+      const total = ctTotal + secTotal;
+      const rate = (total / 1350) * 100;
+
+      // 各科目表示更新
+      document.getElementById("w_ct_jp").innerHTML = `${fmt(wCtJp)}<small>/ 100</small>`;
+      document.getElementById("w_ct_soc").innerHTML = `${fmt(wCtSoc)}<small>/ 100</small>`;
+      document.getElementById("w_ct_m1").innerHTML = `${fmt(wCtM1)}<small>/ 50</small>`;
+      document.getElementById("w_ct_m2").innerHTML = `${fmt(wCtM2)}<small>/ 50</small>`;
+      document.getElementById("w_ct_s1").innerHTML = `${fmt(wCtS1)}<small>/ 100</small>`;
+      document.getElementById("w_ct_s2").innerHTML = `${fmt(wCtS2)}<small>/ 100</small>`;
+      document.getElementById("w_ct_eng_r").innerHTML = `${fmt(wCtEngR)}<small>/ 66.67</small>`;
+      document.getElementById("w_ct_eng_l").innerHTML = `${fmt(wCtEngL)}<small>/ 33.33</small>`;
+      document.getElementById("w_ct_info").innerHTML = `${fmt(wCtInfo)}<small>/ 50</small>`;
+
+      document.getElementById("w_sec_math").innerHTML = `${fmt(sMath)}<small>/ 200</small>`;
+      document.getElementById("w_sec_sci1").innerHTML = `${fmt(sSci1)}<small>/ 100</small>`;
+      document.getElementById("w_sec_sci2").innerHTML = `${fmt(sSci2)}<small>/ 100</small>`;
+      document.getElementById("w_sec_eng").innerHTML = `${fmt(sEng)}<small>/ 200</small>`;
+      document.getElementById("w_sec_int").innerHTML = `${fmt(sInt)}<small>/ 100</small>`;
+
+      // 小計・合計更新
+      document.getElementById("ctTotal").textContent = fmt(ctTotal);
+      document.getElementById("rawCtTotal").textContent = fmtRaw(rawCtTotal);
+      document.getElementById("ctRawSub").textContent = fmtRaw(rawCtTotal);
+      document.getElementById("ctRawRate").textContent = `${((rawCtTotal / 1000) * 100).toFixed(1)}%`;
+      document.getElementById("ctWeightedSub").textContent = fmt(ctTotal);
+      document.getElementById("ctEngTotal").textContent = fmt(wCtEngTotal);
+
+      document.getElementById("secTotal").textContent = fmt(secTotal);
+      document.getElementById("writtenTotal").textContent = fmtRaw(writtenTotal);
+      document.getElementById("intSub").textContent = fmtRaw(sInt);
+      document.getElementById("secRawRate").textContent = `${((secTotal / 700) * 100).toFixed(1)}%`;
+      document.getElementById("secWeightedSub").textContent = fmt(secTotal);
+      document.getElementById("writtenSub").textContent = fmt(writtenTotal);
+      document.getElementById("writtenRate").textContent = `${((writtenTotal / 600) * 100).toFixed(1)}%`;
+
+      document.getElementById("totalScore").textContent = fmt(total);
+      document.getElementById("totalRate").textContent = `${rate.toFixed(1)}%`;
+
+      document.getElementById("barCt").style.width = `${(ctTotal / 1350) * 100}%`;
+      document.getElementById("barSec").style.width = `${(writtenTotal / 1350) * 100}%`;
+      document.getElementById("barInt").style.width = `${(sInt / 1350) * 100}%`;
+
+      // 目標点比較
+      const target = getNum("targetScore");
+      const diff = total - target;
+      const diffEl = document.getElementById("targetDiff");
+      if (diff >= 0) {
+        diffEl.textContent = `目標まで +${fmt(diff)}点（達成）`;
+        diffEl.className = "diff-text diff-ok";
+      } else {
+        diffEl.textContent = `目標まであと ${fmt(Math.abs(diff))}点`;
+        diffEl.className = "diff-text diff-ng";
+      }
+
+      saveState();
+    }
+
+    function saveState() {
+      const data = {};
+      inputs.forEach(id => {
+        data[id] = document.getElementById(id).value;
+      });
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        inputs.forEach(id => {
+          if (data[id] !== undefined) document.getElementById(id).value = data[id];
+        });
+      } catch (e) {}
+    }
+
+    inputs.forEach(id => {
+      document.getElementById(id).addEventListener("input", calc);
+    });
+
+    document.querySelectorAll(".preset-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("targetScore").value = btn.dataset.target;
+        calc();
+      });
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      inputs.forEach(id => {
+        if (id !== "targetScore") document.getElementById(id).value = "";
+      });
+      calc();
+    });
+
+    loadState();
+    calc();
+  </script>
+</body>
+</html>
